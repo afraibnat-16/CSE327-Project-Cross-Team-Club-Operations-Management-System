@@ -9,6 +9,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+    /* CAPTrack palette sampled from the supplied UI prototype. */
+    --color-cap-blue: #2563eb;
+    --color-cap-navy: #0f2454;
+    --color-cap-teal: #dbeafe;
+    --color-cap-amber: #fef3c7;
+    --color-cap-red: #fee2e2;
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --color-zinc-50: #fafafa;
