@@ -4,16 +4,23 @@
         @include('partials.head')
     </head>
     <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:sidebar sticky stashable class="border-r border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        <flux:sidebar sticky stashable class="border-r border-cap-navy bg-cap-navy text-white">
             <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
 
-            <a href="{{ route('dashboard') }}" class="mr-5 flex items-center space-x-2" wire:navigate>
-                <x-app-logo class="size-8" href="#"></x-app-logo>
+            <a href="{{ auth()->user()->team === \App\Enums\Team::Corporate ? route('corporate.dashboard') : route('dashboard') }}" class="mr-5 flex items-center gap-3 px-3 py-4" wire:navigate>
+                <span class="flex size-9 items-center justify-center rounded-xl bg-cap-blue font-bold text-white">C</span>
+                <span class="grid"><strong>CAPTrack</strong><small class="text-blue-100">{{ auth()->user()->team?->name ?? 'Member' }} workspace</small></span>
             </a>
 
             <flux:navlist variant="outline">
-                <flux:navlist.group heading="Platform" class="grid">
-                    <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:navlist.item>
+                <flux:navlist.group heading="Workspace" class="grid">
+                    @if (in_array(auth()->user()->team, [\App\Enums\Team::Corporate, \App\Enums\Team::Coordinator], true))
+                        <flux:navlist.item icon="home" :href="route('corporate.dashboard')" :current="request()->routeIs('corporate.dashboard')" wire:navigate>Dashboard</flux:navlist.item>
+                        <flux:navlist.item icon="users" :href="route('corporate.sponsors.index')" :current="request()->routeIs('corporate.sponsors.index')" wire:navigate>Sponsor tracker</flux:navlist.item>
+                        <flux:navlist.item icon="plus" :href="route('corporate.sponsors.create')" :current="request()->routeIs('corporate.sponsors.create')" wire:navigate>Add sponsor</flux:navlist.item>
+                    @else
+                        <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:navlist.item>
+                    @endif
                 </flux:navlist.group>
             </flux:navlist>
 

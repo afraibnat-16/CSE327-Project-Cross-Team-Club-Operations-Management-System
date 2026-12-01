@@ -39,7 +39,15 @@ new #[Layout('components.layouts.auth')] class extends Component {
         RateLimiter::clear($this->throttleKey());
         Session::regenerate();
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        $teamHome = match (Auth::user()->team) {
+            \App\Enums\Team::Corporate => route('corporate.dashboard', absolute: false),
+            \App\Enums\Team::Admin => route('teams.admin', absolute: false),
+            \App\Enums\Team::Provision => route('teams.provision', absolute: false),
+            \App\Enums\Team::Coordinator => route('teams.coordinator', absolute: false),
+            default => route('dashboard', absolute: false),
+        };
+
+        $this->redirectIntended(default: $teamHome, navigate: true);
     }
 
     /**
