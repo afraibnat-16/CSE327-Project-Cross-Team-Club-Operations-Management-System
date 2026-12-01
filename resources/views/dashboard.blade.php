@@ -3,7 +3,7 @@
         {{-- Who is logged in, e.g. "Tasnim Rahman, Admin team". --}}
         {{-- team can be empty for people who signed up on their own. --}}
         <flux:heading size="xl">
-            {{ auth()->user()->name }}, {{ auth()->user()->team ? auth()->user()->team->name.' team' : 'no team yet' }}
+            {{ auth()->user()->name }}, {{ $teamHome ?? (auth()->user()->team ? auth()->user()->team->name.' team' : 'no team yet') }}
         </flux:heading>
 
         <div class="grid auto-rows-min gap-4 md:grid-cols-3">
