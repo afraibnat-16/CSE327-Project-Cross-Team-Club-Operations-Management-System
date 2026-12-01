@@ -13,7 +13,7 @@ Route::view('dashboard', 'dashboard')
 
 Route::middleware(['auth', 'verified', 'corporate.team'])->prefix('corporate')->name('corporate.')->group(function () {
     Volt::route('/', 'corporate.dashboard')->name('dashboard');
-    Route::view('/sponsors', 'corporate.placeholder', ['page' => 'Sponsor tracker'])->name('sponsors.index');
+    Volt::route('/sponsors', 'corporate.sponsors.index')->name('sponsors.index');
     Route::view('/sponsors/create', 'corporate.placeholder', ['page' => 'Add sponsor'])->name('sponsors.create');
     Route::view('/sponsors/{sponsor}', 'corporate.placeholder', ['page' => 'Sponsor details'])->name('sponsors.show');
 });
