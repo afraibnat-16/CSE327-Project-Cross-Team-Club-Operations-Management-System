@@ -14,8 +14,8 @@ Route::view('dashboard', 'dashboard')
 Route::middleware(['auth', 'verified', 'corporate.team'])->prefix('corporate')->name('corporate.')->group(function () {
     Volt::route('/', 'corporate.dashboard')->name('dashboard');
     Volt::route('/sponsors', 'corporate.sponsors.index')->name('sponsors.index');
-    Route::view('/sponsors/create', 'corporate.placeholder', ['page' => 'Add sponsor'])->name('sponsors.create');
-    Route::view('/sponsors/{sponsor}', 'corporate.placeholder', ['page' => 'Sponsor details'])->name('sponsors.show');
+    Volt::route('/sponsors/create', 'corporate.sponsors.form')->name('sponsors.create');
+    Volt::route('/sponsors/{sponsor}', 'corporate.sponsors.form')->name('sponsors.show');
 });
 
 // These team home pages are temporary landing pages until their team screens are built.

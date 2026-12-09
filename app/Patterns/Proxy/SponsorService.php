@@ -36,12 +36,13 @@ final class SponsorService implements SponsorServiceInterface
     // if given, its first representative. Returns the new sponsor's id.
     public function createSponsor(array $data, Actor $actor): int
     {
-        // The representative goes in a different table, so take it out of $data.
-        $representative = $data['representative'] ?? null;
-        unset($data['representative']);
+        // Representative records are stored separately from the sponsor row.
+        $representatives = $data['representatives'] ?? (isset($data['representative']) ? [$data['representative']] : []);
+        $eventDates = $data['event_dates'] ?? [];
+        unset($data['representatives'], $data['representative'], $data['event_dates']);
 
         // A transaction: either every row below is saved, or none of them is.
-        $sponsor = DB::transaction(function () use ($data, $representative) {
+        $sponsor = DB::transaction(function () use ($data, $representatives, $eventDates) {
             // "+" adds these two values (a new sponsor always starts here).
             $sponsor = Sponsor::create($data + [
                 'stage' => Stage::Negotiation,
@@ -53,8 +54,12 @@ final class SponsorService implements SponsorServiceInterface
                 $sponsor->approvals()->create($approval->newRow());
             }
 
-            if ($representative) {
+            foreach ($representatives as $representative) {
                 $sponsor->representatives()->create($representative);
+            }
+
+            foreach ($eventDates as $eventDate) {
+                $sponsor->eventDays()->firstOrCreate(['event_date' => $eventDate]);
             }
 
             return $sponsor;
@@ -68,8 +73,41 @@ final class SponsorService implements SponsorServiceInterface
     // Saves the edited fields, then checks whether the sponsor may now move on.
     public function updateSponsor(int $sponsorId, array $data, Actor $actor): void
     {
+        // Representative records are stored separately from the sponsor row.
+        $representatives = $data['representatives'] ?? (isset($data['representative']) ? [$data['representative']] : null);
+        $eventDates = $data['event_dates'] ?? [];
+        unset($data['representatives'], $data['representative'], $data['event_dates']);
+
         $sponsor = Sponsor::findOrFail($sponsorId);
         $sponsor->update($data);
+
+        if ($representatives !== null) {
+            $existingRepresentatives = $sponsor->representatives()->orderBy('id')->get();
+
+            foreach ($representatives as $index => $representative) {
+                if (isset($existingRepresentatives[$index])) {
+                    $existingRepresentatives[$index]->update($representative);
+                } else {
+                    $sponsor->representatives()->create($representative);
+                }
+            }
+
+            foreach ($existingRepresentatives->slice(count($representatives)) as $removedRepresentative) {
+                $removedRepresentative->delete();
+            }
+        }
+
+        if ($eventDates !== []) {
+            $sponsor->eventDays()
+                ->whereNotIn('event_date', $eventDates)
+                ->whereNull('arrived_at')
+                ->whereNull('left_at')
+                ->delete();
+
+            foreach ($eventDates as $eventDate) {
+                $sponsor->eventDays()->firstOrCreate(['event_date' => $eventDate]);
+            }
+        }
 
         $this->logger->log($sponsorId, $actor->id, 'sponsor_updated', $sponsor->organization_name);
         $this->refreshStage($sponsor, $actor);

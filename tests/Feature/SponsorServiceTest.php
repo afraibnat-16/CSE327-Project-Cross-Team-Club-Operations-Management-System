@@ -23,9 +23,12 @@ class SponsorServiceTest extends TestCase
     {
         $data = (new SponsorBuilder)
             ->name('Test Co')
-            ->contact('Rafi Ahmed', '01700000000')
+            ->contact('Rafi Ahmed', '01700000000', 'rafi@example.com')
             ->amount(50000)
+            ->items('Test materials')
             ->build();
+
+        $data['setup_needs'] = 'One table';
 
         $data['representative'] = ['name' => 'Rafi Ahmed', 'phone' => '01700000000'];
 

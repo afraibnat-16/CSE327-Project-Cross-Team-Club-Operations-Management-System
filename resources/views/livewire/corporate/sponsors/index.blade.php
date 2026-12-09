@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Stage;
 use App\Models\Sponsor;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
@@ -17,6 +16,7 @@ new #[Layout('components.layouts.app')] class extends Component {
     public function with(): array
     {
         $sponsors = Sponsor::query()
+            ->with('eventDays')
             ->when($this->search !== '', fn ($query) => $query->where('organization_name', 'like', '%'.$this->search.'%'))
             ->when(in_array($this->status, ['negotiating', 'finalized', 'cancelled'], true), fn ($query) => $query->where('deal_status', $this->status))
             ->orderBy('organization_name')
@@ -73,11 +73,11 @@ new #[Layout('components.layouts.app')] class extends Component {
                     <thead>
                         <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
                             <th class="px-3 py-3">Organization</th>
-                            <th class="px-3 py-3">Type</th>
+                            <th class="w-[180px] whitespace-nowrap px-2 py-3">Dates of Stay</th>
                             <th class="px-3 py-3">Agreed amount</th>
                             <th class="px-3 py-3">Deal status</th>
-                            <th class="px-3 py-3">Stage</th>
                             <th class="px-3 py-3">Team handling it</th>
+                            <th class="w-16 min-w-16 px-0 py-3" aria-label="Reserved for a future column"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -94,6 +94,8 @@ new #[Layout('components.layouts.app')] class extends Component {
                                     default => 'In negotiation',
                                 };
                                 $stage = $sponsor->stage;
+                                $stayStart = $sponsor->eventDays->min('event_date');
+                                $stayEnd = $sponsor->eventDays->max('event_date');
                             @endphp
                             <tr wire:key="sponsor-{{ $sponsor->id }}" class="hover:bg-slate-50">
                                 <td class="px-3 py-4">
@@ -101,15 +103,21 @@ new #[Layout('components.layouts.app')] class extends Component {
                                         {{ $sponsor->organization_name }}
                                     </a>
                                 </td>
-                                <td class="px-3 py-4 text-slate-600">{{ $sponsor->type }}</td>
+                                <td class="w-[180px] whitespace-nowrap px-2 py-4 text-slate-600">
+                                    @if ($stayStart && $stayEnd)
+                                        {{ $stayStart->format('m/d/Y') }} - {{ $stayEnd->format('m/d/Y') }}
+                                    @else
+                                        —
+                                    @endif
+                                </td>
                                 <td class="px-3 py-4 text-slate-700">
                                     {{ $sponsor->agreed_amount === null ? '—' : 'BDT '.number_format((float) $sponsor->agreed_amount, 2) }}
                                 </td>
                                 <td class="px-3 py-4">
                                     <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $statusStyle }}">{{ $statusLabel }}</span>
                                 </td>
-                                <td class="px-3 py-4 text-slate-700">{{ $stage->label() }}</td>
                                 <td class="px-3 py-4 text-slate-600">{{ $stage->owner()?->name ?? '—' }}</td>
+                                <td class="w-16 min-w-16 px-0 py-4" aria-hidden="true"></td>
                             </tr>
                         @empty
                             <tr>
