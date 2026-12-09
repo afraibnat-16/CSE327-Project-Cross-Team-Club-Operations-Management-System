@@ -46,14 +46,14 @@ class DatabaseSeeder extends Seeder
         // ---- 2. Eight sponsors, spread over every stage. ----
         // Columns that are the same for every sponsor are not repeated here.
         $sponsorRows = [
-            ['Kite Coffee', 'Food stall', 'Rafi Ahmed', Stage::Negotiation, null, 'Free coffee samples', true],
+            ['Kite Coffee', 'Food stall', 'Rafi Ahmed', Stage::Negotiation, 0, 'Free coffee samples', true],
             ['Meghna Bank', 'Bank', 'Farhan Kabir', Stage::Approval, 50000, 'Banners and student account desk', true],
             ['Pathao', 'Company', 'Mim Chowdhury', Stage::Approval, 30000, 'Ride promo codes', false],
             ['Shwapno', 'Company', 'Imran Hasan', Stage::Logistics, 25000, 'Snack packs for volunteers', false],
             ['Grameenphone', 'Company', 'Laila Akter', Stage::Ready, 80000, 'SIM booth and goodies', true],
             ['Daraz', 'Company', 'Tanvir Alam', Stage::OnCampus, 40000, 'Discount vouchers', true],
             ['Bengal Books', 'Bookshop', 'Rumana Sultana', Stage::Completed, 10000, 'Book stall', false],
-            ['Fresh Juice Co.', 'Food stall', 'Sabbir Rahman', Stage::Cancelled, null, 'Juice stall', true],
+            ['Fresh Juice Co.', 'Food stall', 'Sabbir Rahman', Stage::Cancelled, 0, 'Juice stall', true],
         ];
 
         $sponsors = [];

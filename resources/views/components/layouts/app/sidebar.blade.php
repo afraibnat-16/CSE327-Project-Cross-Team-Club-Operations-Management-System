@@ -26,15 +26,17 @@
 
             <flux:spacer />
 
-            <flux:navlist variant="outline">
-                <flux:navlist.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    Repository
-                </flux:navlist.item>
+            @unless (in_array(auth()->user()->team, [\App\Enums\Team::Corporate, \App\Enums\Team::Coordinator], true))
+                <flux:navlist variant="outline">
+                    <flux:navlist.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
+                        Repository
+                    </flux:navlist.item>
 
-                <flux:navlist.item icon="book-open-text" href="https://laravel.com/docs/starter-kits" target="_blank">
-                    Documentation
-                </flux:navlist.item>
-            </flux:navlist>
+                    <flux:navlist.item icon="book-open-text" href="https://laravel.com/docs/starter-kits" target="_blank">
+                        Documentation
+                    </flux:navlist.item>
+                </flux:navlist>
+            @endunless
 
             <!-- Desktop User Menu -->
             <flux:dropdown position="bottom" align="start">
