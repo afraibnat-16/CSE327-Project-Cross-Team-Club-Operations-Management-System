@@ -18,25 +18,23 @@
                         <flux:navlist.item icon="home" :href="route('corporate.dashboard')" :current="request()->routeIs('corporate.dashboard')" wire:navigate>Dashboard</flux:navlist.item>
                         <flux:navlist.item icon="users" :href="route('corporate.sponsors.index')" :current="request()->routeIs('corporate.sponsors.index')" wire:navigate>Sponsor tracker</flux:navlist.item>
                         <flux:navlist.item icon="plus" :href="route('corporate.sponsors.create')" :current="request()->routeIs('corporate.sponsors.create')" wire:navigate>Add sponsor</flux:navlist.item>
-                    @else
+                    @elseif (auth()->user()->team === \App\Enums\Team::Provision)
                         <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:navlist.item>
+                    @endif
+                    @if (in_array(auth()->user()->team, [\App\Enums\Team::Admin, \App\Enums\Team::Coordinator], true))
+                        @php
+                            $unclaimedSponsors = \App\Models\Sponsor::where('deal_status', 'finalized')
+                                ->whereDoesntHave('assignments', fn ($query) => $query->where('team', 'admin')->where('duty', 'owner'))
+                                ->count();
+                        @endphp
+                        <flux:navlist.item icon="home" :href="route('admin.dashboard')" :current="request()->routeIs('admin.dashboard')" wire:navigate>Dashboard</flux:navlist.item>
+                        <flux:navlist.item icon="users" :href="route('admin.pool')" :current="request()->routeIs('admin.pool')" wire:navigate>Sponsor pool <span class="ml-2 rounded-full bg-cap-amber px-2 py-0.5 text-xs font-bold text-amber-900">{{ $unclaimedSponsors }}</span></flux:navlist.item>
+                        <flux:navlist.item icon="briefcase" :href="route('admin.my-sponsors')" :current="request()->routeIs('admin.my-sponsors', 'admin.sponsors.show')" wire:navigate>My sponsors</flux:navlist.item>
                     @endif
                 </flux:navlist.group>
             </flux:navlist>
 
             <flux:spacer />
-
-            @unless (in_array(auth()->user()->team, [\App\Enums\Team::Corporate, \App\Enums\Team::Coordinator], true))
-                <flux:navlist variant="outline">
-                    <flux:navlist.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                        Repository
-                    </flux:navlist.item>
-
-                    <flux:navlist.item icon="book-open-text" href="https://laravel.com/docs/starter-kits" target="_blank">
-                        Documentation
-                    </flux:navlist.item>
-                </flux:navlist>
-            @endunless
 
             <!-- Desktop User Menu -->
             <flux:dropdown position="bottom" align="start">
