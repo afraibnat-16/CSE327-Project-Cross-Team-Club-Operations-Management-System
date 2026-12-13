@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\Stage;
 use App\Enums\Team;
+use App\Models\ActivityLog;
 use App\Models\Approval;
 use App\Models\Note;
 use App\Models\Representative;
@@ -56,8 +57,21 @@ class DatabaseSeeder extends Seeder
             ['Fresh Juice Co.', 'Food stall', 'Sabbir Rahman', Stage::Cancelled, 0, 'Juice stall', true],
         ];
 
+        $eventDatesBySponsor = [
+            ['2026-12-08', '2026-12-09'],
+            ['2026-12-08'],
+            ['2026-12-09'],
+            ['2026-12-10'],
+            ['2026-12-11'],
+            ['2026-12-08', '2026-12-09'],
+            ['2026-12-08', '2026-12-09'],
+            ['2026-12-10'],
+        ];
+
         $sponsors = [];
         foreach ($sponsorRows as $i => [$name, $type, $contact, $stage, $amount, $items, $electricity]) {
+            $dealStatus = $this->dealStatusFor($stage);
+            $finalizedAt = $dealStatus === 'finalized' ? now()->subDays(10 - $i) : null;
             $sponsors[] = Sponsor::create([
                 'organization_name' => $name,
                 'type' => $type,
@@ -71,10 +85,36 @@ class DatabaseSeeder extends Seeder
                 // Setup is only arranged once the sponsor is ready or later.
                 'setup_arranged' => in_array($stage, [Stage::Ready, Stage::OnCampus, Stage::Completed]),
                 'stage' => $stage,
-                'deal_status' => $this->dealStatusFor($stage),
+                'deal_status' => $dealStatus,
+                'finalized_at' => $finalizedAt,
                 // The last sponsor is nobody's yet; Corporate handles the rest.
                 'claimed_by' => $i === 7 ? null : $corporate->id,
             ]);
+
+            // Keep the demo sponsors' stay dates in the same event_days table as the form.
+            $passesIssued = in_array($stage, [Stage::Logistics, Stage::Ready, Stage::OnCampus, Stage::Completed], true);
+            foreach ($eventDatesBySponsor[$i] as $dayIndex => $eventDate) {
+                $hasArrived = in_array($stage, [Stage::OnCampus, Stage::Completed], true) && $dayIndex === 0;
+                $hasLeft = $stage === Stage::Completed;
+
+                $sponsors[$i]->eventDays()->create([
+                    'event_date' => $eventDate,
+                    'entry_pass' => $passesIssued,
+                    'exit_pass' => $passesIssued,
+                    'arrived_at' => $hasArrived ? $eventDate.' 09:00:00' : null,
+                    'left_at' => $hasLeft ? $eventDate.' 17:00:00' : null,
+                ]);
+            }
+
+            // Let the Admin demo show who finalized each pre-existing deal.
+            if ($finalizedAt !== null) {
+                ActivityLog::create([
+                    'sponsor_id' => $sponsors[$i]->id,
+                    'user_id' => $corporate->id,
+                    'action' => 'deal_finalized',
+                    'details' => $name,
+                ]);
+            }
         }
 
         // ---- 3. Approvals from the three offices, for sponsors past negotiation. ----

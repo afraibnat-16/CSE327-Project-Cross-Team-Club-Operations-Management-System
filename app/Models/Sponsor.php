@@ -24,6 +24,7 @@ class Sponsor extends Model
         'setup_arranged',
         'stage',
         'deal_status',
+        'finalized_at',
         'claimed_by',
     ];
 
@@ -41,6 +42,7 @@ class Sponsor extends Model
         return [
             'stage' => Stage::class,          // "approval" becomes Stage::Approval
             'agreed_amount' => 'decimal:2',
+            'finalized_at' => 'datetime',
             'requires_electricity' => 'boolean',
             'setup_arranged' => 'boolean',
         ];
@@ -65,6 +67,12 @@ class Sponsor extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);
+    }
+
+    /** The Admin member who owns this sponsor's approvals, or null if nobody has claimed it. */
+    public function adminOwnerAssignment(): ?Assignment
+    {
+        return $this->assignments()->where('team', 'admin')->where('duty', 'owner')->first();
     }
 
     public function notes(): HasMany
