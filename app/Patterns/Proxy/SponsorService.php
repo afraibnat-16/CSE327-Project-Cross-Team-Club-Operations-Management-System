@@ -5,13 +5,12 @@ namespace App\Patterns\Proxy;
 use App\Enums\Stage;
 use App\Models\Note;
 use App\Models\Sponsor;
-use App\Patterns\Adapter\EloquentSponsorAdapter;
-use App\Patterns\Facade\StageTracker;
 use App\Patterns\Factory\ApprovalFactory;
 use App\Patterns\Observer\StageChange;
 use App\Patterns\Observer\StageChangePublisher;
 use App\Patterns\Singleton\ActivityLogger;
 use App\Patterns\Support\Actor;
+use App\Services\StageAdvancer;
 use DomainException;
 use Illuminate\Support\Facades\DB;   // Laravel's database helper, used here only for a transaction
 
@@ -27,7 +26,7 @@ use Illuminate\Support\Facades\DB;   // Laravel's database helper, used here onl
 final class SponsorService implements SponsorServiceInterface
 {
     public function __construct(
-        private StageTracker $tracker,
+        private StageAdvancer $advancer,
         private StageChangePublisher $publisher,
         private ActivityLogger $logger,
     ) {}
@@ -110,18 +109,18 @@ final class SponsorService implements SponsorServiceInterface
         }
 
         $this->logger->log($sponsorId, $actor->id, 'sponsor_updated', $sponsor->organization_name);
-        $this->refreshStage($sponsor, $actor);
+        $this->advancer->refresh($sponsor, $actor);
     }
 
     // Marks the deal as finalized. If nothing else is missing, the sponsor
-    // moves from Negotiation to Approval straight away (see refreshStage).
+    // moves from Negotiation to Approval straight away (see StageAdvancer).
     public function finalizeDeal(int $sponsorId, Actor $actor): void
     {
         $sponsor = Sponsor::findOrFail($sponsorId);
-        $sponsor->update(['deal_status' => 'finalized']);
+        $sponsor->update(['deal_status' => 'finalized', 'finalized_at' => now()]);
 
         $this->logger->log($sponsorId, $actor->id, 'deal_finalized', $sponsor->organization_name);
-        $this->refreshStage($sponsor, $actor);
+        $this->advancer->refresh($sponsor, $actor);
     }
 
     // Cancels the deal, unless the sponsor is already on campus or finished.
@@ -153,29 +152,5 @@ final class SponsorService implements SponsorServiceInterface
 
         // Only the first 80 characters of the note go into the log.
         $this->logger->log($sponsorId, $actor->id, 'note_added', mb_substr($body, 0, 80));
-    }
-
-    // Ask the Facade if the sponsor may move on. Keep moving while the checks keep passing.
-    // The loop stops as soon as the Facade says "stay in the same stage".
-    private function refreshStage(Sponsor $sponsor, Actor $actor): void
-    {
-        do {
-            // Reload the related rows, so the checks see the latest data.
-            $sponsor->load(['approvals', 'representatives', 'eventDays']);
-
-            $from = $sponsor->stage;
-            $to = $this->tracker->stageAfterChecks(new EloquentSponsorAdapter($sponsor));
-
-            if ($to === $from) {
-                return;
-            }
-
-            $sponsor->update(['stage' => $to]);
-
-            // Tell every observer: the log, and the notices for the next team.
-            $this->publisher->notify(
-                new StageChange($sponsor->id, $sponsor->organization_name, $from, $to, $actor)
-            );
-        } while (true);
     }
 }
