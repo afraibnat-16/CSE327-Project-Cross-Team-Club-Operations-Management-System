@@ -14,12 +14,18 @@ class Assignment extends Model
         'task',
         'status',
         'due_on',
+        'team',
+        'duty',
+        'how',
+        'claimed_at',
+        'assigned_by',
     ];
 
     protected function casts(): array
     {
         return [
             'due_on' => 'date',
+            'claimed_at' => 'datetime',
         ];
     }
 
@@ -32,5 +38,11 @@ class Assignment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    // The Coordinator who assigned this sponsor to an Admin member.
+    public function assignedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_by');
     }
 }
