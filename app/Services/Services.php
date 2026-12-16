@@ -15,6 +15,9 @@ use App\Patterns\Proxy\ApprovalServiceProxy;
 use App\Patterns\Proxy\LogisticsService;
 use App\Patterns\Proxy\LogisticsServiceInterface;
 use App\Patterns\Proxy\LogisticsServiceProxy;
+use App\Patterns\Proxy\MemberService;
+use App\Patterns\Proxy\MemberServiceInterface;
+use App\Patterns\Proxy\MemberServiceProxy;
 use App\Patterns\Proxy\SponsorService;
 use App\Patterns\Proxy\SponsorServiceInterface;
 use App\Patterns\Proxy\SponsorServiceProxy;
@@ -59,6 +62,14 @@ final class Services
         $real = new LogisticsService(new StageAdvancer(new StageTracker, $publisher), $logger);
 
         return new LogisticsServiceProxy($real, new AccessGuard($logger));
+    }
+
+    /** Build and return the proxy for the Coordinator's Members screen. */
+    public static function members(): MemberServiceInterface
+    {
+        $logger = self::logger();
+
+        return new MemberServiceProxy(new MemberService($logger), new AccessGuard($logger));
     }
 
     /** Connect the Singleton logger to the activity_logs table. */

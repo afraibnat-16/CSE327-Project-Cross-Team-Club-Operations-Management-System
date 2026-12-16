@@ -49,6 +49,7 @@ Route::middleware(['auth', 'verified', 'team:coordinator'])->prefix('coordinator
     Volt::route('/', 'coordinator.dashboard')->name('dashboard');
     Volt::route('/booths', 'coordinator.booths')->name('booths');
     Volt::route('/assign', 'coordinator.assign')->name('assign');
+    Volt::route('/members', 'coordinator.members')->name('members');
 });
 
 Route::middleware(['auth'])->group(function () {

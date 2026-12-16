@@ -69,6 +69,9 @@ final class LogisticsService implements LogisticsServiceInterface
         if ($member->team !== Team::Provision) {
             throw new DomainException('Please choose a member of the Provision team.');
         }
+        if (! $member->active) {
+            throw new DomainException($member->name.' is switched off.');
+        }
         if ($sponsor->crew()->where('user_id', $member->id)->exists()) {
             throw new DomainException($member->name.' is already on this crew.');
         }
