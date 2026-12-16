@@ -65,15 +65,15 @@ new #[Layout('components.layouts.app')] class extends Component {
 
         // Admin and Provision first, since those are the members the Coordinator assigns to.
         $order = [Team::Admin->value => 1, Team::Provision->value => 2, Team::Corporate->value => 3];
-        $workload = User::whereIn('team', array_keys($order))->orderBy('name')->get()
+        $workload = User::active()->whereIn('team', array_keys($order))->orderBy('name')->get()
             ->sortBy(fn ($user) => $order[$user->team->value])->values()
             ->map(fn ($user) => ['user' => $user, 'count' => $counts[$user->id] ?? 0]);
 
         return [
             'needAdmin' => $needAdmin,
             'needCrew' => $needCrew,
-            'admins' => User::where('team', Team::Admin->value)->orderBy('name')->get(),
-            'provisionMembers' => User::where('team', Team::Provision->value)->orderBy('name')->get(),
+            'admins' => User::active()->where('team', Team::Admin->value)->orderBy('name')->get(),
+            'provisionMembers' => User::active()->where('team', Team::Provision->value)->orderBy('name')->get(),
             'workload' => $workload,
             'maxLoad' => max(1, $workload->max('count')),
         ];

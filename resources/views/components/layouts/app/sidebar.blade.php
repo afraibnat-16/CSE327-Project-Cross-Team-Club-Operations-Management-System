@@ -46,6 +46,7 @@
                         <flux:navlist.item icon="home" :href="route('coordinator.dashboard')" :current="request()->routeIs('coordinator.dashboard')" wire:navigate>Dashboard</flux:navlist.item>
                         <flux:navlist.item icon="users" :href="route('coordinator.booths')" :current="request()->routeIs('coordinator.booths')" wire:navigate>Booths</flux:navlist.item>
                         <flux:navlist.item icon="clipboard-document-check" :href="route('coordinator.assign')" :current="request()->routeIs('coordinator.assign')" wire:navigate>Assign tasks @if ($unassignedItems > 0)<span class="ml-2 rounded-full bg-cap-amber px-2 py-0.5 text-xs font-bold text-amber-900">{{ $unassignedItems }}</span>@endif</flux:navlist.item>
+                        <flux:navlist.item icon="user-plus" :href="route('coordinator.members')" :current="request()->routeIs('coordinator.members')" wire:navigate>Members</flux:navlist.item>
                     @endif
                 </flux:navlist.group>
             </flux:navlist>

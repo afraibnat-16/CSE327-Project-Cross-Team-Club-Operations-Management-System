@@ -92,7 +92,7 @@ new #[Layout('components.layouts.app')] class extends Component {
             <div class="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
                 @foreach ($dates as $date)
                     <button type="button" wire:click="selectDate('{{ $date }}')"
-                        class="rounded-lg px-4 py-2 text-sm font-semibold {{ $date === $selected ? 'bg-white text-cap-blue shadow-sm' : 'text-slate-600' }}">{{ Carbon::parse($date)->format('j M') }}</button>
+                        class="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold {{ $date === $selected ? 'bg-white text-cap-blue shadow-sm' : 'text-slate-600' }}">{{ Carbon::parse($date)->format('j M') }}</button>
                 @endforeach
             </div>
         </header>

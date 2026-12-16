@@ -64,6 +64,9 @@ final class ApprovalService implements ApprovalServiceInterface
         if ($member->team !== Team::Admin) {
             throw new DomainException('Please choose a member of the Admin team.');
         }
+        if (! $member->active) {
+            throw new DomainException($member->name.' is switched off.');
+        }
 
         // The Coordinator may move a sponsor from one Admin member to another.
         $sponsor->assignments()->where('team', 'admin')->where('duty', 'owner')->delete();

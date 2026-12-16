@@ -60,6 +60,17 @@ new #[Layout('components.layouts.plain')] class extends Component {
             ]);
         }
 
+        // A member the Coordinator switched off cannot log in.
+        if (! Auth::user()->active) {
+            Auth::logout();
+            Session::invalidate();
+            Session::regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'This account is switched off. Please ask the Coordinator.',
+            ]);
+        }
+
         $teamHome = Auth::user()->homeUrl();
 
         $this->redirectIntended(default: $teamHome, navigate: true);

@@ -27,6 +27,7 @@ class User extends Authenticatable // implements MustVerifyEmail
         'password',
         'team',
         'phone',
+        'active',
     ];
 
     /**
@@ -50,7 +51,14 @@ class User extends Authenticatable // implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'team' => Team::class,   // "admin" becomes Team::Admin
+            'active' => 'boolean',
         ];
+    }
+
+    // Only members who are switched on.
+    public function scopeActive($query)
+    {
+        return $query->where('active', true);
     }
 
     // Sponsors this member is handling.
