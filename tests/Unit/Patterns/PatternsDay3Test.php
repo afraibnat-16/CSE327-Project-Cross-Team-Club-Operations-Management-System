@@ -47,6 +47,11 @@ class FakeSponsorService implements SponsorServiceInterface
     {
         $this->calls[] = 'addNote';
     }
+
+    public function markNoticeAsRead(int $noticeId, Actor $actor): void
+    {
+        $this->calls[] = 'markNoticeAsRead';
+    }
 }
 
 /** An observer that just counts how often it was told. */

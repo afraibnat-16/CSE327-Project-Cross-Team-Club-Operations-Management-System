@@ -3,7 +3,9 @@
 namespace App\Patterns\Proxy;
 
 use App\Enums\Stage;
+use App\Enums\Team;
 use App\Models\Note;
+use App\Models\Notice;
 use App\Models\Sponsor;
 use App\Patterns\Factory\ApprovalFactory;
 use App\Patterns\Observer\StageChange;
@@ -41,11 +43,20 @@ final class SponsorService implements SponsorServiceInterface
         unset($data['representatives'], $data['representative'], $data['event_dates']);
 
         // A transaction: either every row below is saved, or none of them is.
-        $sponsor = DB::transaction(function () use ($data, $representatives, $eventDates) {
+        $sponsor = DB::transaction(function () use ($data, $representatives, $eventDates, $actor) {
             // "+" adds these two values (a new sponsor always starts here).
             $sponsor = Sponsor::create($data + [
                 'stage' => Stage::Negotiation,
                 'deal_status' => 'negotiating',
+            ]);
+
+            // The member who creates a sponsor is its Corporate owner (this feeds the Coordinator's workload bars).
+            $sponsor->assignments()->create([
+                'user_id' => $actor->id,
+                'team' => 'corporate',
+                'duty' => 'owner',
+                'how' => 'self',
+                'claimed_at' => now(),
             ]);
 
             // The factory gives us one pending row for each office.
@@ -106,6 +117,9 @@ final class SponsorService implements SponsorServiceInterface
             foreach ($eventDates as $eventDate) {
                 $sponsor->eventDays()->firstOrCreate(['event_date' => $eventDate]);
             }
+
+            // The stay changed, so recheck whether every day is set up (a new day has no spot yet).
+            $sponsor->refreshSetupArranged();
         }
 
         $this->logger->log($sponsorId, $actor->id, 'sponsor_updated', $sponsor->organization_name);
@@ -152,5 +166,16 @@ final class SponsorService implements SponsorServiceInterface
 
         // Only the first 80 characters of the note go into the log.
         $this->logger->log($sponsorId, $actor->id, 'note_added', mb_substr($body, 0, 80));
+    }
+
+    // Marks one unread Corporate notice as read (a missing or already-read one is an error).
+    public function markNoticeAsRead(int $noticeId, Actor $actor): void
+    {
+        Notice::query()
+            ->whereKey($noticeId)
+            ->where('team', Team::Corporate->value)
+            ->whereNull('read_at')
+            ->firstOrFail()
+            ->update(['read_at' => now()]);
     }
 }

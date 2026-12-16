@@ -24,4 +24,7 @@ interface SponsorServiceInterface
 
     // $followUpOn is a date like "2026-12-01", or null for no follow-up.
     public function addNote(int $sponsorId, string $body, ?string $followUpOn, Actor $actor): void;
+
+    // Marks one unread Corporate notice as read.
+    public function markNoticeAsRead(int $noticeId, Actor $actor): void;
 }

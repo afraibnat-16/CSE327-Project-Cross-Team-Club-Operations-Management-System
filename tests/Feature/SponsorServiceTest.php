@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Stage;
 use App\Enums\Team;
+use App\Models\Notice;
 use App\Models\Sponsor;
 use App\Models\User;
 use App\Patterns\Builder\SponsorBuilder;
@@ -87,5 +88,46 @@ class SponsorServiceTest extends TestCase
         $service->cancelDeal($id, $actor);
 
         $this->assertSame(Stage::Cancelled, Sponsor::findOrFail($id)->stage);
+    }
+
+    // Corporate reads its own notice through the service; other teams are refused.
+    public function test_corporate_can_mark_its_notice_as_read(): void
+    {
+        $this->seed();
+        $corporate = User::where('team', 'corporate')->firstOrFail();
+        $notice = Notice::create(['team' => 'corporate', 'sponsor_id' => Sponsor::firstOrFail()->id, 'message' => 'Hello']);
+
+        Services::sponsors()->markNoticeAsRead($notice->id, new Actor($corporate->id, $corporate->name, Team::Corporate));
+
+        $this->assertNotNull($notice->fresh()->read_at);
+
+        $provision = User::where('team', 'provision')->firstOrFail();
+        $this->expectException(AccessDenied::class);
+        Services::sponsors()->markNoticeAsRead($notice->id, new Actor($provision->id, $provision->name, Team::Provision));
+    }
+
+    // Widening the stay adds new days with no spot, so "setup arranged" must switch off again.
+    public function test_widening_the_stay_resets_setup_arranged(): void
+    {
+        $this->seed();
+        $user = User::where('team', 'corporate')->firstOrFail();
+        $actor = new Actor($user->id, $user->name, Team::Corporate);
+        $service = Services::sponsors();
+
+        $data = $this->newSponsorData();
+        $data['event_dates'] = ['2026-12-08'];
+        $id = $service->createSponsor($data, $actor);
+
+        // Pretend Provision finished the only day.
+        $sponsor = Sponsor::findOrFail($id);
+        $sponsor->eventDays()->update(['location' => 'NAC-Front', 'setup_done' => true]);
+        $sponsor->refreshSetupArranged();
+        $this->assertTrue($sponsor->fresh()->setup_arranged);
+
+        // Corporate widens the stay to three days.
+        $service->updateSponsor($id, ['event_dates' => ['2026-12-08', '2026-12-09', '2026-12-10']], $actor);
+
+        $this->assertSame(3, Sponsor::findOrFail($id)->eventDays()->count());
+        $this->assertFalse(Sponsor::findOrFail($id)->setup_arranged);
     }
 }

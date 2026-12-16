@@ -23,6 +23,7 @@ final class SponsorServiceProxy implements SponsorServiceInterface
         'finalizeDeal' => [Team::Corporate, Team::Coordinator],
         'cancelDeal' => [Team::Corporate, Team::Coordinator],
         'addNote' => [Team::Corporate, Team::Admin, Team::Provision, Team::Coordinator],
+        'markNoticeAsRead' => [Team::Corporate, Team::Coordinator],
     ];
 
     // $real is the service that does the work; $logger records blocked attempts.
@@ -60,6 +61,12 @@ final class SponsorServiceProxy implements SponsorServiceInterface
     {
         $this->check('addNote', $actor, $sponsorId);
         $this->real->addNote($sponsorId, $body, $followUpOn, $actor);
+    }
+
+    public function markNoticeAsRead(int $noticeId, Actor $actor): void
+    {
+        $this->check('markNoticeAsRead', $actor);
+        $this->real->markNoticeAsRead($noticeId, $actor);
     }
 
     // Stop the call, and write it to the log, if this team is not allowed.

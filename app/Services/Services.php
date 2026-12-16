@@ -12,6 +12,9 @@ use App\Patterns\Proxy\AccessGuard;
 use App\Patterns\Proxy\ApprovalService;
 use App\Patterns\Proxy\ApprovalServiceInterface;
 use App\Patterns\Proxy\ApprovalServiceProxy;
+use App\Patterns\Proxy\LogisticsService;
+use App\Patterns\Proxy\LogisticsServiceInterface;
+use App\Patterns\Proxy\LogisticsServiceProxy;
 use App\Patterns\Proxy\SponsorService;
 use App\Patterns\Proxy\SponsorServiceInterface;
 use App\Patterns\Proxy\SponsorServiceProxy;
@@ -46,6 +49,16 @@ final class Services
         $real = new ApprovalService(new StageAdvancer(new StageTracker, $publisher), $logger, self::teller());
 
         return new ApprovalServiceProxy($real, new AccessGuard($logger));
+    }
+
+    /** Build and return the proxy for Provision setup and gate actions. */
+    public static function logistics(): LogisticsServiceInterface
+    {
+        $logger = self::logger();
+        $publisher = self::publisher($logger);
+        $real = new LogisticsService(new StageAdvancer(new StageTracker, $publisher), $logger);
+
+        return new LogisticsServiceProxy($real, new AccessGuard($logger));
     }
 
     /** Connect the Singleton logger to the activity_logs table. */

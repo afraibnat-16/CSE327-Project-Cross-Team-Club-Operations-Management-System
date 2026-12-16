@@ -16,6 +16,7 @@ class EventDay extends Model
         'exit_pass',
         'arrived_at',
         'left_at',
+        'setup_done',
     ];
 
     protected function casts(): array
@@ -26,6 +27,7 @@ class EventDay extends Model
             'exit_pass' => 'boolean',
             'arrived_at' => 'datetime',
             'left_at' => 'datetime',
+            'setup_done' => 'boolean',
         ];
     }
 

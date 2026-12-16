@@ -175,7 +175,7 @@ final class ApprovalService implements ApprovalServiceInterface
 
         // The database stores pass state as a boolean: true means issued.
         $day->update([$kind.'_pass' => true]);
-        $this->logger->log($sponsorId, $actor->id, 'gate_pass_issued', $kind.' pass for '.$day->event_date);
+        $this->logger->log($sponsorId, $actor->id, 'gate_pass_issued', $kind.' pass for '.$day->event_date->format('Y-m-d'));
 
         // Approve the gate-pass record only after every day's two booleans are true.
         $sponsor->load('eventDays');

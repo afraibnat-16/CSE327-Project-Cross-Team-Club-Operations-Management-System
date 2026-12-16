@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\BoothLocation;
 use App\Enums\Stage;
 use App\Enums\Team;
 use App\Models\ActivityLog;
@@ -42,6 +43,14 @@ class DatabaseSeeder extends Seeder
             'email' => 'coordinator@captrack.test',
             'team' => Team::Coordinator,
             'phone' => '01711000004',
+        ]);
+
+        // A second Provision member, so the setup crew has someone to add.
+        User::factory()->create([
+            'name' => 'Imran Kabir',
+            'email' => 'provision2@captrack.test',
+            'team' => Team::Provision,
+            'phone' => '01711000005',
         ]);
 
         // ---- 2. Eight sponsors, spread over every stage. ----
@@ -93,17 +102,61 @@ class DatabaseSeeder extends Seeder
 
             // Keep the demo sponsors' stay dates in the same event_days table as the form.
             $passesIssued = in_array($stage, [Stage::Logistics, Stage::Ready, Stage::OnCampus, Stage::Completed], true);
+            // Ready and later sponsors were fully set up: every day has a spot and is marked done.
+            $setUp = in_array($stage, [Stage::Ready, Stage::OnCampus, Stage::Completed], true);
+            $spot = BoothLocation::cases()[$i % count(BoothLocation::cases())]->value;
             foreach ($eventDatesBySponsor[$i] as $dayIndex => $eventDate) {
-                $hasArrived = in_array($stage, [Stage::OnCampus, Stage::Completed], true) && $dayIndex === 0;
+                // A completed sponsor arrived and left on every day; an on-campus one has only arrived on day one.
+                $hasArrived = $stage === Stage::Completed || ($stage === Stage::OnCampus && $dayIndex === 0);
                 $hasLeft = $stage === Stage::Completed;
 
                 $sponsors[$i]->eventDays()->create([
                     'event_date' => $eventDate,
+                    'location' => $setUp ? $spot : null,
+                    'setup_done' => $setUp,
                     'entry_pass' => $passesIssued,
                     'exit_pass' => $passesIssued,
                     'arrived_at' => $hasArrived ? $eventDate.' 09:00:00' : null,
                     'left_at' => $hasLeft ? $eventDate.' 17:00:00' : null,
                 ]);
+            }
+
+            // Every sponsor except the last (nobody's yet) has a Corporate owner.
+            if ($i !== 7) {
+                $sponsors[$i]->assignments()->create([
+                    'user_id' => $corporate->id,
+                    'team' => 'corporate',
+                    'duty' => 'owner',
+                    'how' => 'self',
+                    'claimed_at' => now(),
+                ]);
+            }
+
+            // Sponsors past the Approval stage were claimed by the Admin member (Meghna Bank and Pathao stay unclaimed).
+            if (in_array($stage, [Stage::Logistics, Stage::Ready, Stage::OnCampus, Stage::Completed], true)) {
+                $sponsors[$i]->assignments()->create([
+                    'user_id' => $admin->id,
+                    'team' => 'admin',
+                    'duty' => 'owner',
+                    'how' => 'self',
+                    'claimed_at' => now(),
+                ]);
+            }
+
+            // Provision demo: sponsors that are fully set up have a crew member.
+            if ($setUp) {
+                $sponsors[$i]->assignments()->create([
+                    'user_id' => $provision->id,
+                    'team' => 'provision',
+                    'duty' => 'crew',
+                    'how' => 'self',
+                    'claimed_at' => now(),
+                ]);
+            }
+
+            // Shwapno (Logistics) is half planned: one day has a spot, nothing is marked done, no crew yet.
+            if ($stage === Stage::Logistics) {
+                $sponsors[$i]->eventDays()->first()?->update(['location' => BoothLocation::SacMiddle->value]);
             }
 
             // Let the Admin demo show who finalized each pre-existing deal.
