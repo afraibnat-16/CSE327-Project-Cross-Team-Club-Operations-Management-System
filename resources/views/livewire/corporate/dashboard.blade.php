@@ -4,20 +4,17 @@ use App\Enums\Team;
 use App\Models\Note;
 use App\Models\Notice;
 use App\Models\Sponsor;
+use App\Patterns\Support\Actor;
+use App\Services\Services;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
 new #[Layout('components.layouts.app')] class extends Component {
-    // Mark only an unread Corporate notice as read.
+    // Mark only an unread Corporate notice as read, through the permission-checking service.
     public function markAsRead(int $noticeId): void
     {
-        Notice::query()
-            ->where('id', $noticeId)
-            ->where('team', Team::Corporate->value)
-            ->whereNull('read_at')
-            ->firstOrFail()
-            ->update(['read_at' => now()]);
+        Services::sponsors()->markNoticeAsRead($noticeId, Actor::fromUser(auth()->user()));
     }
 
     // Load the dashboard counts, follow-ups, notices, and chart data.

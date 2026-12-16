@@ -80,6 +80,18 @@ class User extends Authenticatable // implements MustVerifyEmail
     /**
      * Get the user's initials
      */
+    /** Where this member lands after login (their team's home page). */
+    public function homeUrl(): string
+    {
+        return match ($this->team) {
+            Team::Corporate => route('corporate.dashboard', absolute: false),
+            Team::Admin => route('admin.dashboard', absolute: false),
+            Team::Provision => route('provision.dashboard', absolute: false),
+            Team::Coordinator => route('coordinator.dashboard', absolute: false),
+            default => route('dashboard', absolute: false),
+        };
+    }
+
     public function initials(): string
     {
         return Str::of($this->name)

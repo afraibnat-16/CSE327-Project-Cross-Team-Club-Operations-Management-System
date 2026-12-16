@@ -7,21 +7,28 @@
         <flux:sidebar sticky stashable class="border-r border-cap-navy bg-cap-navy text-white">
             <flux:sidebar.toggle class="lg:hidden" icon="x-mark" />
 
-            <a href="{{ auth()->user()->team === \App\Enums\Team::Corporate ? route('corporate.dashboard') : route('dashboard') }}" class="mr-5 flex items-center gap-3 px-3 py-4" wire:navigate>
+            <a href="{{ match (auth()->user()->team) {
+                \App\Enums\Team::Corporate => route('corporate.dashboard'),
+                \App\Enums\Team::Provision => route('provision.dashboard'),
+                \App\Enums\Team::Coordinator => route('coordinator.dashboard'),
+                default => route('dashboard'),
+            } }}" class="mr-5 flex items-center gap-3 px-3 py-4" wire:navigate>
                 <span class="flex size-9 items-center justify-center rounded-xl bg-cap-blue font-bold text-white">C</span>
                 <span class="grid"><strong>CAPTrack</strong><small class="text-blue-100">{{ auth()->user()->team?->name ?? 'Member' }} workspace</small></span>
             </a>
 
             <flux:navlist variant="outline">
                 <flux:navlist.group heading="Workspace" class="grid">
-                    @if (in_array(auth()->user()->team, [\App\Enums\Team::Corporate, \App\Enums\Team::Coordinator], true))
+                    @if (auth()->user()->team === \App\Enums\Team::Corporate)
                         <flux:navlist.item icon="home" :href="route('corporate.dashboard')" :current="request()->routeIs('corporate.dashboard')" wire:navigate>Dashboard</flux:navlist.item>
                         <flux:navlist.item icon="users" :href="route('corporate.sponsors.index')" :current="request()->routeIs('corporate.sponsors.index')" wire:navigate>Sponsor tracker</flux:navlist.item>
                         <flux:navlist.item icon="plus" :href="route('corporate.sponsors.create')" :current="request()->routeIs('corporate.sponsors.create')" wire:navigate>Add sponsor</flux:navlist.item>
                     @elseif (auth()->user()->team === \App\Enums\Team::Provision)
-                        <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:navlist.item>
+                        <flux:navlist.item icon="home" :href="route('provision.dashboard')" :current="request()->routeIs('provision.dashboard')" wire:navigate>Dashboard</flux:navlist.item>
+                        <flux:navlist.item icon="wrench-screwdriver" :href="route('provision.setup')" :current="request()->routeIs('provision.setup', 'provision.setup.show')" wire:navigate>Setup planning</flux:navlist.item>
+                        <flux:navlist.item icon="truck" :href="route('provision.event-day')" :current="request()->routeIs('provision.event-day')" wire:navigate>Event day</flux:navlist.item>
                     @endif
-                    @if (in_array(auth()->user()->team, [\App\Enums\Team::Admin, \App\Enums\Team::Coordinator], true))
+                    @if (auth()->user()->team === \App\Enums\Team::Admin)
                         @php
                             $unclaimedSponsors = \App\Models\Sponsor::where('deal_status', 'finalized')
                                 ->whereDoesntHave('assignments', fn ($query) => $query->where('team', 'admin')->where('duty', 'owner'))
@@ -30,6 +37,15 @@
                         <flux:navlist.item icon="home" :href="route('admin.dashboard')" :current="request()->routeIs('admin.dashboard')" wire:navigate>Dashboard</flux:navlist.item>
                         <flux:navlist.item icon="users" :href="route('admin.pool')" :current="request()->routeIs('admin.pool')" wire:navigate>Sponsor pool <span class="ml-2 rounded-full bg-cap-amber px-2 py-0.5 text-xs font-bold text-amber-900">{{ $unclaimedSponsors }}</span></flux:navlist.item>
                         <flux:navlist.item icon="briefcase" :href="route('admin.my-sponsors')" :current="request()->routeIs('admin.my-sponsors', 'admin.sponsors.show')" wire:navigate>My sponsors</flux:navlist.item>
+                    @endif
+                    @if (auth()->user()->team === \App\Enums\Team::Coordinator)
+                        @php
+                            // Work nobody has taken yet: sponsors without an Admin owner, plus booths without a setup crew.
+                            $unassignedItems = \App\Models\Sponsor::needsAdminOwner()->count() + \App\Models\Sponsor::needsCrew()->count();
+                        @endphp
+                        <flux:navlist.item icon="home" :href="route('coordinator.dashboard')" :current="request()->routeIs('coordinator.dashboard')" wire:navigate>Dashboard</flux:navlist.item>
+                        <flux:navlist.item icon="users" :href="route('coordinator.booths')" :current="request()->routeIs('coordinator.booths')" wire:navigate>Booths</flux:navlist.item>
+                        <flux:navlist.item icon="clipboard-document-check" :href="route('coordinator.assign')" :current="request()->routeIs('coordinator.assign')" wire:navigate>Assign tasks @if ($unassignedItems > 0)<span class="ml-2 rounded-full bg-cap-amber px-2 py-0.5 text-xs font-bold text-amber-900">{{ $unassignedItems }}</span>@endif</flux:navlist.item>
                     @endif
                 </flux:navlist.group>
             </flux:navlist>

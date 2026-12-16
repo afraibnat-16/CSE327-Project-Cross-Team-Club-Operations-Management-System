@@ -69,10 +69,48 @@ class Sponsor extends Model
         return $this->hasMany(Assignment::class);
     }
 
+    /** Finalized, still-active sponsors that no Admin member owns yet. */
+    public function scopeNeedsAdminOwner($query)
+    {
+        return $query->where('deal_status', 'finalized')
+            ->whereNotIn('stage', [Stage::Completed->value, Stage::Cancelled->value])
+            ->whereDoesntHave('assignments', fn ($assignments) => $assignments->where('team', 'admin')->where('duty', 'owner'));
+    }
+
+    /** Logistics or Ready sponsors that have no Provision setup crew yet. */
+    public function scopeNeedsCrew($query)
+    {
+        return $query->whereIn('stage', [Stage::Logistics->value, Stage::Ready->value])
+            ->whereDoesntHave('assignments', fn ($assignments) => $assignments->where('team', 'provision')->where('duty', 'crew'));
+    }
+
     /** The Admin member who owns this sponsor's approvals, or null if nobody has claimed it. */
     public function adminOwnerAssignment(): ?Assignment
     {
         return $this->assignments()->where('team', 'admin')->where('duty', 'owner')->first();
+    }
+
+    /** The Provision members who set this sponsor's booth up. */
+    public function crew()
+    {
+        return $this->assignments()->where('team', 'provision')->where('duty', 'crew');
+    }
+
+    /**
+     * Work out setup_arranged from the event days: true only when there is at least
+     * one day and EVERY day has a spot and is marked set up. Call this after the
+     * days change (Provision marks a day, or Corporate changes the stay dates).
+     */
+    public function refreshSetupArranged(): void
+    {
+        $this->load('eventDays');
+
+        $arranged = $this->eventDays->isNotEmpty()
+            && $this->eventDays->every(fn ($day) => $day->location !== null && (bool) $day->setup_done);
+
+        if ($arranged !== (bool) $this->setup_arranged) {
+            $this->update(['setup_arranged' => $arranged]);
+        }
     }
 
     public function notes(): HasMany

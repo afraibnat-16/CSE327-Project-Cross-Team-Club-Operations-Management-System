@@ -4,8 +4,9 @@ use App\Models\Sponsor;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
+// The first page: a short splash screen that leads to the login page. Members who are already logged in go straight to their team's home.
 Route::get('/', function () {
-    return view('welcome');
+    return auth()->check() ? redirect(auth()->user()->homeUrl()) : view('splash');
 })->name('home');
 
 Route::view('dashboard', 'dashboard')
@@ -35,10 +36,19 @@ Route::middleware(['auth', 'verified', 'team:admin,coordinator'])->prefix('admin
     Volt::route('/sponsors/{sponsor}', 'admin.sponsors.show')->name('sponsors.show');
 });
 
-// These team home pages are temporary landing pages until their team screens are built.
-Route::middleware(['auth', 'verified'])->prefix('teams')->name('teams.')->group(function () {
-    Route::view('/provision', 'dashboard', ['teamHome' => 'Provision'])->name('provision');
-    Route::view('/coordinator', 'dashboard', ['teamHome' => 'Coordinator'])->name('coordinator');
+// Provision screens: the dashboard, setup planning (with or without a selected booth) and the gate page.
+Route::middleware(['auth', 'verified', 'team:provision,coordinator'])->prefix('provision')->name('provision.')->group(function () {
+    Volt::route('/', 'provision.dashboard')->name('dashboard');
+    Volt::route('/setup', 'provision.setup')->name('setup');
+    Volt::route('/setup/{sponsor}', 'provision.setup')->name('setup.show');
+    Volt::route('/event-day', 'provision.event-day')->name('event-day');
+});
+
+// Coordinator screens: overview, all booths and assigning work. Only the Coordinator may open them.
+Route::middleware(['auth', 'verified', 'team:coordinator'])->prefix('coordinator')->name('coordinator.')->group(function () {
+    Volt::route('/', 'coordinator.dashboard')->name('dashboard');
+    Volt::route('/booths', 'coordinator.booths')->name('booths');
+    Volt::route('/assign', 'coordinator.assign')->name('assign');
 });
 
 Route::middleware(['auth'])->group(function () {
