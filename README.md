@@ -58,4 +58,4 @@ vendor/bin/pint --test
 
 ## Team
 
-Afra Ibnat (2423047042), Mohammad Nabil Ferdous
+Afra Ibnat (2423047042)
