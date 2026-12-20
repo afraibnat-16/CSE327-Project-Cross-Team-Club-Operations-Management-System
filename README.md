@@ -1,6 +1,6 @@
-# CAPTrack: Cross-Team ACM Operations Management System
+# CAPTrack: Cross-Team Club Operations Management System
 
-CSE327 (Software Engineering), North South University, Fall 2026.
+CSE327 (Software Engineering) Section: 5, North South University, Fall 2026.
 
 CAPTrack tracks every sponsor of the NSU ACM Student Chapter's CAP Force from the first deal conversation to the end of the event (8 to 12 December 2026). Four teams use it: Corporate negotiates the deal, Admin secures the university approvals and gate passes, Provision plans setup and the event-day gate, and the Coordinator watches all three.
 
